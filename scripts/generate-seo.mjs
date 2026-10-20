@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { homeSeo as homeSearchCopy, detailSeo } from "./seo-copy.mjs";
+import { enhanceServicePages } from "./enhance-service-pages.mjs";
 
 const site = "https://felitzia1669elar.md";
 const today = new Date().toISOString().slice(0, 10);
@@ -383,6 +384,7 @@ for (const base of [detailDir, path.join("dist", detailDir)]) {
 }
 
 const context = { window: {} };
+enhanceServicePages();
 vm.createContext(context);
 vm.runInContext(read("scripts/blog-data.js"), context);
 const posts = context.window.felitziaDefaultPosts || [];

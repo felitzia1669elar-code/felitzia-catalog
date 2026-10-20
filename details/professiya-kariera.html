@@ -760,6 +760,7 @@
   <link rel="stylesheet" href="../assets/celestial-theme.css?v=20260907-2">
   <meta property="og:title" content="Нумерология профессии и карьеры — Фелиция">
   <meta property="og:description" content="Нумерологический разбор профессии и карьеры: призвание, матрица профессий, самореализация и личные графики. Состав консультации Фелиции и стоимость.">
+  <link rel="stylesheet" href="../assets/service-guide.css">
 </head>
 <body id="top">
   <nav class="site-nav" aria-label="Навигация сайта">
@@ -863,6 +864,7 @@
           </li>
         </ul>
       </section>
+      <div class="service-guide" id="service-guide" data-service="professiya-kariera"><section class="service-guide-booking"><h2>Как записаться на онлайн-консультацию</h2><p>Консультации проходят онлайн — можно обратиться из Молдовы без поездки. Напишите Фелиции, укажите услугу и свой вопрос. Формат, необходимые данные и стоимость уточните при записи.</p><a class="button" href="https://t.me/felitzia" target="_blank" rel="noreferrer">Обсудить консультацию</a></section><nav class="service-guide-related" aria-label="Другие консультации Фелиции"><h2>Другие консультации Фелиции</h2><div><a href="/details/programma-sudby">Разбор даты рождения</a><a href="/details/astrologiya">Астролог онлайн</a><a href="/details/sovmestimost">Совместимость</a><a href="/details/taro-rasklad">Расклад Таро</a><a href="/details/paket">Пакет консультаций</a></div></nav></div>
     </div>
   </main>
 
@@ -887,7 +889,7 @@
     const requestedLang = new URLSearchParams(window.location.search).get("lang");
     let currentLang = supportedLanguages.includes(requestedLang)
       ? requestedLang
-      : (supportedLanguages.includes(localStorage.getItem("felitziaLang")) ? localStorage.getItem("felitziaLang") : "ru");
+      : "ru";
 
     function escapeHtml(value) {
       return String(value)
@@ -923,7 +925,7 @@
 
       document.querySelectorAll("[data-link]").forEach((link) => {
         const hash = targets[link.dataset.link] || "#catalog";
-        link.href = `../index.html?lang=${lang}${hash}`;
+        link.href = `/${lang === "ru" ? "" : `?lang=${lang}`}${hash}`;
       });
     }
 
@@ -938,7 +940,7 @@
     }
 
     function updateDetailSeo(content) {
-      const canonical = new URL(window.location.pathname, window.location.origin);
+      const canonical = new URL(window.location.pathname.replace(/\.html$/, ""), window.location.origin);
       if (currentLang !== "ru") canonical.searchParams.set("lang", currentLang);
       let canonicalLink = document.head.querySelector('link[rel="canonical"]');
       if (!canonicalLink) {
@@ -952,7 +954,7 @@
         const alternate = document.createElement("link");
         alternate.rel = "alternate";
         alternate.hreflang = lang;
-        const alternateUrl = new URL(window.location.pathname, window.location.origin);
+        const alternateUrl = new URL(window.location.pathname.replace(/\.html$/, ""), window.location.origin);
         if (lang !== "ru") alternateUrl.searchParams.set("lang", lang);
         alternate.href = alternateUrl.href;
         document.head.appendChild(alternate);
@@ -960,7 +962,7 @@
       const defaultAlternate = document.createElement("link");
       defaultAlternate.rel = "alternate";
       defaultAlternate.hreflang = "x-default";
-      defaultAlternate.href = new URL(window.location.pathname, window.location.origin).href;
+      defaultAlternate.href = new URL(window.location.pathname.replace(/\.html$/, ""), window.location.origin).href;
       document.head.appendChild(defaultAlternate);
       let ogTitle = document.head.querySelector('meta[property="og:title"]');
       if (!ogTitle) {
@@ -1025,7 +1027,11 @@
 
       if (updateUrl) {
         const nextUrl = new URL(window.location.href);
-        nextUrl.searchParams.set("lang", currentLang);
+        if (currentLang === "ru") nextUrl.searchParams.delete("lang");
+        else if (currentLang === "ru") nextUrl.searchParams.delete("lang");
+        else if (currentLang === "ru") nextUrl.searchParams.delete("lang");
+        else if (currentLang === "ru") nextUrl.searchParams.delete("lang");
+        else nextUrl.searchParams.set("lang", currentLang);
         window.history.replaceState(null, "", nextUrl);
       }
     }
@@ -1036,5 +1042,6 @@
 
     setLanguage(currentLang);
   </script>
+  <script type="module" src="../scripts/service-guide-client.mjs"></script>
 </body>
 </html>

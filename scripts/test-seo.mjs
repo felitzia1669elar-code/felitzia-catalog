@@ -67,19 +67,46 @@ body = await response.text();
 assert.equal(response.status, 200);
 assert.match(body, /<html lang="en"/);
 assert.match(body, /rel="canonical" href="https:\/\/felitzia1669elar\.md\/details\/astrologiya\?lang=en"/);
-assert.match(body, /<h1 data-field="title">Astrology<\/h1>/);
+assert.match(body, /<h1 data-field="title">Online Astrology Consultation<\/h1>/);
 assert.match(body, /<h3>Soul formula<\/h3>/);
 assert.doesNotMatch(body, /<h1 data-field="title">Астрология<\/h1>/);
 
 for (const slug of Object.keys(detailSeo)) {
   for (const lang of ["ru", "ro", "en"]) {
-    const page = await request(`/details/${slug}?lang=${lang}`);
+    const page = await request(`/details/${slug}${lang === "ru" ? "" : `?lang=${lang}`}`);
     const html = await page.text();
     assert.equal(page.status, 200, `${slug} ${lang}`);
     assert.match(html, new RegExp(`<html lang="${lang}"`), `${slug} ${lang}`);
     assert.match(html, /<h1 data-field="title">[^<]+<\/h1>/, `${slug} ${lang}`);
     assert.match(html, new RegExp(`rel="canonical" href="https://felitzia1669elar.md/details/${slug}`), `${slug} ${lang}`);
+    assert.equal((html.match(/<link rel="canonical"/g) || []).length, 1);
+    assert.equal((html.match(/hreflang=/g) || []).length, 4);
+    assert.match(html, /id="service-guide"/);
+    assert.doesNotMatch(html, /<a\b[^>]*href="[^"#]*(?:\.html|lang=ru)/);
+    assert.ok(html.includes(`/details/${slug === "astrologiya" ? "programma-sudby" : "astrologiya"}${lang === "ru" ? "" : `?lang=${lang}`}`));
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json" id="page-schema">(.*?)<\/script>/s)[1]);
+    assert.equal(schema["@graph"][0]["@type"], "Service");
+    assert.equal(schema["@graph"][1]["@type"], "BreadcrumbList");
   }
+}
+
+for (const [path, target] of [
+  ["/details/astrologiya.html?lang=ru", "/details/astrologiya"],
+  ["/details/astrologiya?lang=ru&utm_source=test", "/details/astrologiya?utm_source=test"],
+  ["/details/astrologiya.html?lang=ro", "/details/astrologiya?lang=ro"],
+  ["/index.html?lang=ro", "/?lang=ro"],
+  ["/?lang=ru", "/"],
+]) {
+  const redirect = await request(path);
+  assert.equal(redirect.status, 301, path);
+  assert.equal(redirect.headers.get("location"), `https://felitzia1669elar.md${target}`, path);
+}
+
+for (const lang of ["ru", "ro", "en"]) {
+  const home = await request(lang === "ru" ? "/" : `/?lang=${lang}`);
+  const html = await home.text();
+  assert.doesNotMatch(html, /<a\b[^>]*href="[^"#]*(?:\.html|lang=ru)/);
+  assert.equal((html.match(/<a class="button secondary detail-link" href="\/details\//g) || []).length, 13);
 }
 
 for (const post of staticPosts) {

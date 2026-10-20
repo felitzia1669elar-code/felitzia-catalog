@@ -1229,8 +1229,8 @@
         <div class="scroll-exit" aria-hidden="true"></div>
       <div class="hero-copy">
         <p class="eyebrow" data-i18n="heroEyebrow">Каталог консультаций</p>
-        <h1 data-i18n="heroTitle">12 сфер для разбора жизненного пути</h1>
-        <p class="hero-text" data-i18n="heroText">Нумерология, Таро, астрология, руны, родовые программы, совместимость, бизнес-направления и авторские практики в одном понятном каталоге.</p>
+        <h1 data-i18n="heroTitle">Нумеролог и астролог онлайн</h1>
+        <p class="hero-text" data-i18n="heroText">Онлайн-консультации Фелиции для клиентов из Молдовы: разбор даты рождения, Таро, астрология, руны и совместимость. Выберите направление, посмотрите состав услуги и напишите для записи.</p>
         <div class="hero-actions">
           <a class="button" href="https://t.me/felitzia" target="_blank" rel="noreferrer" data-i18n="writeTelegram">Написать в Telegram</a>
           <a class="button secondary" href="#catalog" data-i18n="watchCatalog">Смотреть каталог</a>
@@ -1272,7 +1272,7 @@
             <span class="chip" data-i18n="compatibility">Совместимость</span>
             <span class="chip" data-i18n="bonusName">Бонус: Имя как лекарство</span>
           </div>
-          <a class="button secondary detail-link" href="details/paket.html?lang=ru" data-detail-base="details/paket.html" data-i18n="learnMore">Узнать подробнее</a>
+          <a class="button secondary detail-link" href="/details/paket" data-detail-base="details/paket.html" data-i18n="learnMore">Узнать подробнее</a>
         </div>
         <div class="panel">
           <ul>
@@ -1371,8 +1371,8 @@
         heroQuote: "Бог есть Математика!<br>Цифры, числа, значения.<br>Всё развитие Космоса -<br>По спирали движение!",
         heroMeta: "Нумерология<br>Таро<br>Астрология<br>Руны",
         heroEyebrow: "Каталог консультаций",
-        heroTitle: "12 сфер для разбора жизненного пути",
-        heroText: "Нумерология, Таро, астрология, руны, родовые программы, совместимость, бизнес-направления и авторские практики в одном понятном каталоге.",
+        heroTitle: "Нумеролог и астролог онлайн",
+        heroText: "Онлайн-консультации Фелиции для клиентов из Молдовы: разбор даты рождения, Таро, астрология, руны и совместимость. Выберите направление, посмотрите состав услуги и напишите для записи.",
         seoEyebrow: "Нумерология · Астрология · Таро · Руны",
         seoTitle: "Нумерология, астрология, Таро и руны — консультации Фелиции",
         seoLead: "На сайте собраны консультации по нумерологии, астрологии, Таро, рунам, совместимости, матрице судьбы, родовым программам, карме, здоровью, профессии, бизнесу и финансам.",
@@ -1435,8 +1435,8 @@
         heroQuote: "Dumnezeu este Matematica!<br>Cifre, numere, semnificatii.<br>Toata evolutia Cosmosului -<br>Este miscare in spirala!",
         heroMeta: "Numerologie<br>Tarot<br>Astrologie<br>Rune",
         heroEyebrow: "Catalog de consultatii",
-        heroTitle: "12 domenii pentru analiza drumului de viata",
-        heroText: "Numerologie, Tarot, astrologie, rune, programe de neam, compatibilitate, directii de business si practici de autor intr-un catalog clar.",
+        heroTitle: "Numerolog și astrolog online",
+        heroText: "Consultații online cu Felitzia pentru clienți din Republica Moldova: numerologie după data nașterii, Tarot, astrologie, rune și compatibilitate. Alege serviciul, vezi ce include și scrie pentru programare.",
         seoEyebrow: "Numerologie · Astrologie · Tarot · Rune",
         seoTitle: "Numerologie, astrologie, Tarot și rune — consultații Felitzia",
         seoLead: "Pe site sunt adunate consultații de numerologie, astrologie, Tarot, rune, compatibilitate, matricea destinului, programe de neam, karmă, sănătate, profesie, business și finanțe.",
@@ -1499,7 +1499,7 @@
         heroQuote: "God is Mathematics!<br>Digits, numbers, meanings.<br>All development of the Cosmos -<br>Moves in a spiral!",
         heroMeta: "Numerology<br>Tarot<br>Astrology<br>Runes",
         heroEyebrow: "Consultation catalog",
-        heroTitle: "12 areas for reading a life path",
+        heroTitle: "Online numerology and astrology",
         heroText: "Numerology, Tarot, astrology, runes, ancestral programs, compatibility, business directions and author practices in one clear catalog.",
         seoEyebrow: "Numerology · Astrology · Tarot · Runes",
         seoTitle: "Numerology, astrology, Tarot and runes — Felitzia consultations",
@@ -1784,6 +1784,7 @@
     function cleanPublicUrl(href) {
       const url = new URL(href, "https://felitzia1669elar.md/");
       url.pathname = url.pathname.replace(/\.html$/, "");
+      if (currentLang !== "ru") url.searchParams.set("lang", currentLang);
       return url.href;
     }
 
@@ -1806,7 +1807,7 @@
       const services = catalogItems.map((item) => {
         const url = cleanPublicUrl(item.href);
         const price = numericPrice(item.price);
-        return {"@type": "Service", "@id": `${url}#service`, name: localize(item.title), description: localize(item.text), serviceType: localize(item.title), provider: {"@id": provider["@id"]}, areaServed: ["Moldova", "Romania", "Europe"], url, offers: {"@type": "Offer", priceCurrency: "EUR", ...(price ? { price } : {}), availability: "https://schema.org/InStock", url}};
+        return {"@type": "Service", "@id": `${url}#service`, name: localize(item.title), description: localize(item.text), serviceType: localize(item.title), provider: {"@id": provider["@id"]}, areaServed: { "@type": "Country", name: "Moldova" }, url, offers: {"@type": "Offer", priceCurrency: "EUR", ...(price ? { price } : {}), availability: "https://schema.org/InStock", url}};
       });
       const graph = [provider, {"@type": "WebSite", "@id": "https://felitzia1669elar.md/#website", url: canonical, name: seo.title, description: seo.description, inLanguage: currentLang, publisher: {"@id": provider["@id"]}}, {"@type": "ItemList", "@id": "https://felitzia1669elar.md/#services", name: translations[currentLang].catalogTitle, itemListElement: services.map((service, index) => ({"@type": "ListItem", position: index + 1, name: service.name, url: service.url}))}, ...services];
       script.textContent = JSON.stringify({"@context": "https://schema.org", "@graph": graph});
@@ -1841,7 +1842,7 @@
 
     const storageKey = "felitziaBlogPosts";
     const requestedLang = new URLSearchParams(window.location.search).get("lang");
-    let currentLang = translations[requestedLang] ? requestedLang : (localStorage.getItem("felitziaLang") || "ru");
+    let currentLang = translations[requestedLang] ? requestedLang : "ru";
     let serverPosts = [];
     let serverPostsLoaded = false;
 
@@ -1875,7 +1876,7 @@
       renderVisuals();
       renderBlog();
       document.querySelectorAll("[data-detail-base]").forEach((link) => {
-        link.href = `${link.dataset.detailBase}?lang=${currentLang}`;
+        link.href = servicePath(link.dataset.detailBase);
       });
       if (updateUrl) {
         const nextUrl = new URL(window.location.href);
@@ -1884,6 +1885,14 @@
         window.history.replaceState(null, "", nextUrl);
         updateHomeSeo();
       }
+    }
+
+    function servicePath(href, lang = currentLang) {
+      const url = new URL(href, window.location.origin + "/");
+      url.pathname = url.pathname.replace(/\.html$/, "");
+      if (lang !== "ru") url.searchParams.set("lang", lang);
+      else url.searchParams.delete("lang");
+      return url.pathname + url.search;
     }
 
     function renderCatalog() {
@@ -1898,7 +1907,7 @@
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(localize(item.text))}</p>
             <ul>${list.map((entry) => `<li>${escapeHtml(entry)}</li>`).join("")}</ul>
-            <a class="button secondary detail-link" href="${escapeHtml(`${item.href}?lang=${currentLang}`)}">${escapeHtml(translations[currentLang].learnMore)}</a>
+            <a class="button secondary detail-link" href="${escapeHtml(servicePath(item.href))}">${escapeHtml(translations[currentLang].learnMore)}</a>
           </article>
         `;
       }).join("");

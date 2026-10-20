@@ -1,5 +1,6 @@
 import { homeSeo, detailSeo } from "../scripts/seo-copy.mjs";
 import { readBlogData } from "./_blog-store.js";
+import { renderServiceGuide } from "../scripts/service-content.mjs";
 
 const SITE = "https://felitzia1669elar.md";
 const LANGUAGES = ["ru", "ro", "en"];
@@ -101,6 +102,37 @@ function pageAlternates(path) {
   ];
 }
 
+function normalizePageLinks(html, publicPath, lang) {
+  return html.replace(/(<a\b[^>]*\bhref=")([^"]+)(")/g, (match, start, href, end) => {
+    if (!/^(?:\.\.\/index\.html|\/?index\.html|\/?details\/|\/details\/)/.test(href)) return match;
+    const link = new URL(href.replaceAll("&amp;", "&"), `${SITE}${publicPath}`);
+    link.pathname = link.pathname.replace(/\.html$/, "").replace(/^\/index$/, "/");
+    if (lang === "ru") link.searchParams.delete("lang");
+    else link.searchParams.set("lang", lang);
+    return `${start}${escapeHtml(link.pathname + link.search + link.hash)}${end}`;
+  });
+}
+
+function detailSchema(html, slug, lang, seo) {
+  const match = html.match(/const pageContent = (\{[^\r\n]+\});/);
+  const content = match ? JSON.parse(match[1])[lang] : null;
+  const canonical = pageUrl(`/details/${slug}`, lang);
+  const price = content?.price?.match(/^€(\d+(?:[.,]\d+)?)$/)?.[1]?.replace(",", ".");
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Service", "@id": `${canonical}#service`, url: canonical, name: content?.title || seo.title,
+        description: seo.description, areaServed: { "@type": "Country", name: "Moldova" },
+        provider: { "@type": "Person", name: BRAND[lang], url: `${SITE}/` },
+        ...(price ? { offers: { "@type": "Offer", price, priceCurrency: "EUR", url: canonical } } : {}) },
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: BRAND[lang], item: pageUrl("/", lang) },
+        { "@type": "ListItem", position: 2, name: content?.title || seo.title, item: canonical },
+      ] },
+    ],
+  };
+}
+
 function localizeDetail(html, lang) {
   if (lang === "ru") return html;
   const contentMatch = html.match(/const pageContent = (\{[^\r\n]+\});/);
@@ -150,11 +182,28 @@ async function localizeHome(html, lang, context) {
       <h3>${escapeHtml(title)}</h3>
       <p>${escapeHtml(item.text[lang] || item.text.ru)}</p>
       <ul>${list.map((entry) => `<li>${escapeHtml(entry)}</li>`).join("")}</ul>
-      <a class="button secondary detail-link" href="/${escapeHtml(item.href)}?lang=${lang}">${escapeHtml(copy.learnMore)}</a>
+      <a class="button secondary detail-link" href="${escapeHtml(pageUrl(`/${item.href.replace(/\.html$/, "")}`, lang).replace(SITE, ""))}">${escapeHtml(copy.learnMore)}</a>
     </article>`;
   }).join("");
   html = html.replace('<div class="grid" id="catalog-grid"></div>', `<div class="grid" id="catalog-grid">${cards}</div>`);
   html = html.replaceAll("details/paket.html?lang=ru", `details/paket.html?lang=${lang}`);
+  html = html.replace(/(<script type="application\/ld\+json" id="site-schema">)([\s\S]*?)(<\/script>)/, (_, open, json, close) => {
+    const data = JSON.parse(json);
+    const entries = data["@graph"] || [];
+    for (const entry of entries) {
+      if (entry["@type"] === "Service") {
+        const slug = new URL(entry.url).pathname.split("/").pop().replace(/\.html$/, "");
+        const item = catalogItems.find(item => item.href.endsWith(`/${slug}.html`));
+        if (!item) continue;
+        const canonical = pageUrl(`/details/${slug}`, lang);
+        Object.assign(entry, { "@id": `${canonical}#service`, url: canonical, name: item.title[lang], serviceType: item.title[lang], description: item.text[lang], areaServed: { "@type": "Country", name: "Moldova" } });
+        if (entry.offers) entry.offers.url = canonical;
+      }
+    }
+    const list = entries.find(entry => entry["@type"] === "ItemList");
+    if (list) list.itemListElement = entries.filter(entry => entry["@type"] === "Service").map((entry, index) => ({ "@type": "ListItem", position: index + 1, name: entry.name, url: entry.url }));
+    return open + JSON.stringify(data).replaceAll("<", "\\u003c") + close;
+  });
   return html;
 }
 
@@ -262,6 +311,15 @@ export async function onRequest(context) {
     return Response.redirect(`${SITE}${url.pathname}${url.search}`, 301);
   }
   const path = url.pathname;
+  if (path === "/" || path === "/index.html" || /^\/details\/[^/]+(?:\.html)?$/.test(path)) {
+    const normalizedPath = path.replace(/\.html$/, "").replace(/^\/index$/, "/");
+    const redundantRussian = url.searchParams.get("lang") === "ru";
+    if (normalizedPath !== path || redundantRussian) {
+      url.pathname = normalizedPath;
+      if (redundantRussian) url.searchParams.delete("lang");
+      return Response.redirect(url.href, 301);
+    }
+  }
   if (path === "/sitemap.xml") return sitemapResponse(context);
   if (path === "/article" || path === "/article.html") return articleResponse(context, url);
   if (path === "/" || path === "/index.html" || /^\/details\/[^/]+(?:\.html)?$/.test(path)) {
@@ -275,11 +333,14 @@ export async function onRequest(context) {
     let html = (await original.text()).replace(/<html lang="[^"]*"/, `<html lang="${lang}"`);
     if (slug) html = localizeDetail(html, lang);
     else html = await localizeHome(html, lang, context);
+    if (slug) html = html.replace(/(<div class="service-guide" id="service-guide"[^>]*>)[\s\S]*?(<\/nav><\/div>)/, (_, open) => `${open}${renderServiceGuide(slug, lang)}</div>`);
+    html = normalizePageLinks(html, publicPath, lang);
     html = replaceHead(html, {
       ...seo,
       canonical: pageUrl(publicPath, lang),
       alternates: pageAlternates(publicPath),
       image: `${SITE}/assets/home-main-visual.png`,
+      ...(slug ? { schema: detailSchema(html, slug, lang, seo) } : {}),
     });
     if (!slug) {
       html = html.replace(/(<script type="application\/ld\+json" id="site-schema">)([\s\S]*?)(<\/script>)/, (_, start, json, end) => {
