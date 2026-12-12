@@ -21,10 +21,10 @@ export function enhanceServicePages() {
     html = html.replace('href="details/paket.html?lang=ru"', 'href="/details/paket"');
     html = html.replace('translations[requestedLang] ? requestedLang : (localStorage.getItem("felitziaLang") || "ru")', 'translations[requestedLang] ? requestedLang : "ru"');
     for (const [previous, next] of [
-      ["12 сфер для разбора жизненного пути", "Нумеролог и астролог онлайн"],
+      ["12 сфер для разбора жизненного пути", "Астротаронумеролог"],
       ["12 domenii pentru analiza drumului de viata", "Numerolog și astrolog online"],
       ["12 areas for reading a life path", "Online numerology and astrology"],
-      ["Нумерология, Таро, астрология, руны, родовые программы, совместимость, бизнес-направления и авторские практики в одном понятном каталоге.", "Онлайн-консультации Фелиции для клиентов из Молдовы: разбор даты рождения, Таро, астрология, руны и совместимость. Выберите направление, посмотрите состав услуги и напишите для записи."],
+      ["Нумерология, Таро, астрология, руны, родовые программы, совместимость, бизнес-направления и авторские практики в одном понятном каталоге.", "• Лектор<br>• Консультант—кармолог<br>• Нумеролог<br>• Астролог<br>• Таропрактик<br>• Рунолог<br>• Талисмановеденье<br>• Прогнозы<br>• Практикумы"],
       ["Numerologie, Tarot, astrologie, rune, programe de neam, compatibilitate, directii de business si practici de autor intr-un catalog clar.", "Consultații online cu Felitzia pentru clienți din Republica Moldova: numerologie după data nașterii, Tarot, astrologie, rune și compatibilitate. Alege serviciul, vezi ce include și scrie pentru programare."],
     ]) html = html.replaceAll(previous, next);
     fs.writeFileSync(file, html.replace(/\n/g, "\r\n"));
