@@ -1,16 +1,13 @@
-// A local Blob gives the browser a seekable resource even when the CDN ignores Range.
-async function loadScrollVideo(video) {
+// Native URLs preserve byte-range seeking and WebKit's MP4 decoder support.
+function loadScrollVideo(video) {
   if (video.dataset.loading === 'true') return;
   video.dataset.loading = 'true';
-  try {
-    const response = await fetch(video.dataset.src);
-    if (!response.ok) throw new Error('Video HTTP ' + response.status);
-    const blob = await response.blob();
-    video.src = URL.createObjectURL(blob);
-    video.load();
-  } catch (_) {
-    video.dispatchEvent(new Event('error'));
-  }
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.src = video.dataset.src;
+  video.load();
 }
 (() => {
   'use strict';
@@ -34,7 +31,7 @@ async function loadScrollVideo(video) {
   const nav = document.querySelector('.site-nav');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(max-width: 680px)');
-  const useScrollVideo = () => !reduced.matches && !mobile.matches;
+  const useScrollVideo = () => !reduced.matches;
   const clamp = value => Math.min(1, Math.max(0, value));
   const ease = value => value * value * (3 - 2 * value);
   let raf = 0, target = 0, enabled = false;
@@ -97,6 +94,14 @@ async function loadScrollVideo(video) {
     const height = `${Math.ceil(nav.getBoundingClientRect().height)}px`;
     scene.style.setProperty('--scene-nav', height);
     document.documentElement.style.setProperty('--film-nav', height);
+    if (copy) {
+      const css = getComputedStyle(copy);
+      const contentHeight = [...copy.children].reduce((total, child) => {
+        const childCss = getComputedStyle(child);
+        return total + child.getBoundingClientRect().height + parseFloat(childCss.marginTop) + parseFloat(childCss.marginBottom);
+      }, parseFloat(css.paddingTop) + parseFloat(css.paddingBottom));
+      scene.style.setProperty('--copy-min-height', `${Math.ceil(contentHeight)}px`);
+    }
     requestRender();
   }
   function fallback() {
@@ -145,6 +150,7 @@ async function loadScrollVideo(video) {
   window.addEventListener('scroll', requestRender, { passive: true });
   window.addEventListener('resize', measure, { passive: true });
   new ResizeObserver(measure).observe(nav);
+  if (copy) new ResizeObserver(measure).observe(copy);
   function matchMediaChanged() {
     fallback();
     if (useScrollVideo()) {
